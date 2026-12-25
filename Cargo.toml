@@ -1,0 +1,26 @@
+[package]
+name = "last-service"
+version = "7.0.0"
+edition = "2024"
+build = "src/build.rs"
+[build-dependencies]
+find-msvc-tools = "0.1.16"
+[dependencies]
+sapphire_math = {path="sapphire/crates/sapphire_math"}
+sapphire_rhi = {path="sapphire/crates/sapphire_rhi"}
+sapphire_render = {path="sapphire/crates/sapphire_render"}
+sapphire_platform = {path="sapphire/crates/sapphire_platform"}
+sapphire_time = {path="sapphire/crates/sapphire_time"}
+sapphire_jobs = {path="sapphire/crates/sapphire_jobs"}
+sapphire_core = {path="sapphire/crates/sapphire_core"}
+bytemuck = {version="1.25",features=["derive"]}
+image = {version="0.25",default-features=false,features=["png","jpeg"]}
+kira = {version="0.12",default-features=false,features=["cpal"]}
+anyhow = "1.0"
+[profile.dev]
+opt-level = 2
+debug = 0
+[profile.dev.package."*"]
+opt-level = 2
+[profile.release]
+debug = 0

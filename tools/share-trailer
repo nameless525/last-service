@@ -1,0 +1,18 @@
+#!/bin/zsh
+set -eu
+cd "${0:A:h:h}"
+mkdir -p target/share dist
+src="Last Service - Gameplay Trailer.mp4"
+encode() {
+    local stem="$1" width=$2 height=$3 rate=$4 video=$5 audio=$6 limit=$7
+    local tmp="target/share/$stem.mp4"
+    local opts=(-hide_banner -nostdin -loglevel error -y -i "$src" -map 0:v:0 -vf "fps=${rate},scale=${width}:${height}:flags=lanczos,setsar=1" -pix_fmt yuv420p -c:v libx264 -b:v "${video}k" -preset slow -threads 8 -passlogfile "target/share/$stem" -g $((2*rate)) -profile:v high)
+    ffmpeg "${opts[@]}" -an -pass 1 -f null /dev/null
+    ffmpeg "${opts[@]}" -map 0:a:0 -pass 2 -c:a aac -b:a "${audio}k" -ar 48000 -ac 2 -map_metadata -1 -metadata title="Last Service — Gameplay Trailer" -movflags +faststart "$tmp"
+    [[ $(stat -f%z "$tmp") -lt $limit ]]
+    ffmpeg -nostdin -loglevel error -xerror -i "$tmp" -f null -
+    mv "$tmp" "dist/$stem.mp4"
+    ffprobe -v error -show_entries stream=width,height,r_frame_rate,codec_name,nb_frames,duration,channels:format=size -of compact "dist/$stem.mp4"
+}
+encode Last-Service-Trailer-Discord 1280 536 60 2420 144 20000000
+encode Last-Service-Trailer-Compact 960 402 30 1140 112 10000000

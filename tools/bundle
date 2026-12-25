@@ -1,0 +1,48 @@
+#!/bin/zsh
+# Assemble a self-contained local macOS build with no runtime network dependency.
+set -eu
+cd "${0:A:h:h}"
+# Fail before modifying an existing signed application if a recording is missing.
+required=(shotgun pistol click reload boom growl dash pickup rain combat knocks order exhale impact carrier clasp splatter foe{00..57} attack{48..57})
+for stem in "${required[@]}"; do
+    if [[ ! -s "assets/audio/$stem.wav" ]]; then
+        print -u2 "Missing audio asset: assets/audio/$stem.wav"
+        exit 1
+    fi
+done
+profile=${1:-release}
+if [[ "$profile" == release ]]; then
+    cargo build --locked --release
+else
+    cargo build --locked
+fi
+app="Last Service.app"
+root="$app/Contents"
+mkdir -p "$root/MacOS" "$root/Resources/assets/audio" "$root/Resources/assets/art" "$root/Resources/assets/fonts"
+cp "target/$profile/last-service" "$root/MacOS/LastService"
+cp assets/art/title.png "$root/Resources/assets/art/"
+cp assets/fonts/type.png "$root/Resources/assets/fonts/"
+for stem in "${required[@]}"; do
+    cp "assets/audio/$stem.wav" "$root/Resources/assets/audio/"
+done
+for stem in land armor launch warning carbine rifle smg magnum stalk howling dread \
+            combat{1..5} incident{0..5}; do
+    if [[ -f "assets/audio/$stem.wav" ]]; then
+        cp "assets/audio/$stem.wav" "$root/Resources/assets/audio/"
+    fi
+done
+cp sapphire/LICENSE "$root/Resources/Sapphire-LICENSE.txt"
+cp tools/Info.plist "$root/Info.plist"
+if [[ -f assets/art/Station.icns && assets/art/Station.icns -nt assets/art/icon.png ]]; then
+    cp assets/art/Station.icns "$root/Resources/Station.icns"
+else
+icon=target/Station.iconset
+mkdir -p "$icon"
+for n in 16 32 128 256 512; do
+    sips -z "$n" "$n" assets/art/icon.png --out "$icon/icon_${n}x${n}.png" >/dev/null
+    sips -z "$((n * 2))" "$((n * 2))" assets/art/icon.png --out "$icon/icon_${n}x${n}@2x.png" >/dev/null
+done
+iconutil --convert icns --output "$root/Resources/Station.icns" "$icon"
+fi
+codesign --force --sign - "$app"
+codesign --verify --strict --deep "$app"

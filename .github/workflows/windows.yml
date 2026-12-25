@@ -1,0 +1,79 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - 'packaging/windows/**'
+      - '.github/workflows/windows.yml'
+      - 'Cargo.*'
+      - 'rust-toolchain.toml'
+      - 'sapphire'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: '-C target-feature=+crt-static'
+      SAPPHIRE_GPU_DEBUG: none
+      SAPPHIRE_GPU_BACKEND: dx12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the pinned Sapphire engine without the sample projects
+        shell: bash
+        run: |
+          set -eu
+          commit=$(git rev-parse HEAD:sapphire)
+          git init -q sapphire
+          git -C sapphire sparse-checkout init --cone
+          git -C sapphire sparse-checkout set crates
+          git -C sapphire remote add origin https://github.com/nameless525/sapphire.git
+          git -C sapphire fetch --depth 1 --filter=blob:none origin "$commit"
+          git -C sapphire checkout --detach "$commit"
+          test "$(git -C sapphire rev-parse HEAD)" = "$commit"
+      - name: Toolchain
+        run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          env-vars: CARGO CC CFLAGS CXX CMAKE RUST ImageOS
+      - name: Build the game
+        run: cargo build --release --locked
+      - name: Install packaging tools
+        run: |
+          if (!(Get-Command makensis.exe -ErrorAction SilentlyContinue) -and !(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis -y --no-progress
+          }
+      - name: Create Windows x64 installer
+        run: ./packaging/windows/build.ps1
+      - name: Verify fresh install and upgrade
+        id: install
+        run: ./packaging/windows/verify.ps1 -Phase Install
+      - name: Play from the installed copy and inspect six rendered districts
+        run: ./packaging/windows/smoke.ps1
+      - name: Check uninstaller
+        if: always() && steps.install.outcome == 'success'
+        run: ./packaging/windows/verify.ps1 -Phase Uninstall
+      - name: Save test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Windows-playtest
+          path: dist/checks/
+          if-no-files-found: ignore
+      - name: Save verified installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Last-Service-Windows-x64
+          path: dist/Last-Service-Windows-x64.exe
+          if-no-files-found: error
+          compression-level: 0

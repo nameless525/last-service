@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Mix a Last Service cue sheet, e.g. tools/mix captures/cues.tsv captures/audio.wav."""
+import argparse
+import csv
+import os
+from pathlib import Path
+import subprocess
+import sys
+import wave
+
+try:
+    import numpy as np
+except ImportError:
+    python = Path.home() / ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3"
+    if not python.exists() or python.samefile(sys.executable):
+        raise SystemExit("Mixing requires Python with NumPy.")
+    os.execv(python, [str(python), *sys.argv])
+
+ASSETS = Path(__file__).resolve().parents[1] / "assets" / "audio"
+HZ = 48000
+EFFECTS = {f"foe{i:02}" for i in range(58)} | {f"attack{i:02}" for i in range(48,58)} | {"splatter"} | {f"incident{i}" for i in range(6)} | {"order", "knocks", "exhale", "carrier", "clasp", "impact", "breath", "boom", "shotgun", "pistol", "click", "dash", "pickup", "growl", "reload"}
+FALLBACK = {
+    "land": "reload", "launch": "dash", "armor": "click", "warning": "click",
+    "carbine": "pistol", "rifle": "shotgun", "smg": "pistol", "magnum": "shotgun",
+    "stalk": "growl", "howling": "growl",
+}
+
+
+def read(stem):
+    with wave.open(str(ASSETS / (stem + ".wav")), "rb") as src:
+        channels = 2 if stem in ("dread", "rain", "trailer", "platform", "switchboard", "combat") else 1
+        if src.getframerate() != HZ or src.getsampwidth() != 2 or src.getnchannels() != channels or not src.getnframes():
+            raise ValueError(f"{stem} must be a 48 kHz PCM16 WAV")
+        frames = src.readframes(src.getnframes())
+        return np.frombuffer(frames, "<i2").reshape(-1, src.getnchannels()).astype("f") / 32768
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cues", type=Path)
+    parser.add_argument("output", nargs="?", type=Path, default=Path("audio.wav"))
+    parser.add_argument("--duration", type=float, help="override recorded length, in seconds")
+    parser.add_argument("--title", type=float, help="title impact in seconds (default 7s before end)")
+    parser.add_argument("--opening", type=float, help="first gameplay cue allowed in seconds (default 7)")
+    parser.add_argument("--gameplay", action="store_true", help="mix the recorded event stream over station ambience")
+    args = parser.parse_args()
+    if ASSETS in args.output.resolve().parents:
+        parser.error("choose an output path outside the audio source directory")
+    with args.cues.open() as f:
+        _, ticks = next(f).split("\t")
+        cues = list(csv.DictReader(f, delimiter="\t"))
+    frames = round(args.duration * HZ) if args.duration is not None else int(ticks) * (HZ // 60)
+    if frames <= 0:
+        parser.error("empty capture")
+    # Edit points are in seconds at native speed.
+    duration = frames / HZ
+    title = args.title if args.title is not None else duration - min(7, duration / 5)
+    opening = args.opening if args.opening is not None else min(7, title / 5)
+    if not 0 <= opening < title < duration:
+        parser.error("expected 0 <= opening < title < duration")
+    active = frames - round(min(0.35, (duration - title) * 0.15) * HZ)
+    end = title - min(0.65, (title - opening) / 10)
+    if args.gameplay:
+        opening, active, end, title = 0, frames, duration, duration
+    cues = [c for c in cues if opening <= float(c["seconds"]) < end]
+    mix = np.zeros((frames, 2), dtype="f")
+    seconds = np.arange(active) / HZ
+
+    def layer(stem, start, keys, offset=0, pan=0.0):
+        source = read(stem)[round(offset * HZ):]
+        lo = round(start * HZ)
+        hi = min(active, lo + len(source), round(keys[-1][0] * HZ))
+        if hi <= lo:
+            return
+        envelope = np.interp(seconds[lo:hi], *zip(*keys))
+        mix[lo:hi] += source[:hi-lo] * envelope[:, None] * np.sqrt([1-pan, 1+pan])
+
+    def take(stem, start, stop, gain, pan=0., offset=0.):
+        # The end of a performance can bridge the cut into the next shot.
+        layer(stem, start, [(start, 0), (start+.009, gain),
+              (stop-min(.23, (stop-start)*.33), gain*.92), (stop, 0)], offset, pan)
+
+    if args.gameplay:
+        for stem, gain in [("rain", .57), ("dread", .24), ("combat", .38)]:
+            layer(stem, 0, [(0,0),(.12,gain),(duration,gain)])
+    else:
+        # Switchboard. Drop the orchestra as she answers. Pick up the last
+        # downbeat of the recording at the cut to the station lettering.
+        layer("switchboard", 0, [(0,0),(.085,1.13),(9,1.19),(10.7,1.05),(12,1.09),
+              (13.8,1.16),(14.1,.95),(15.6,1.10),(23.8,1.02),(25.4,1.13),
+              (30.3,1.06),(31.35,.74),(33.25,.88),(33.72,1.21),(36,1.12),
+              (42.70,1.05),(44.67,1.09),(44.85,.74),(45.53,.9),(46.84,1.18),
+              (49.45,1.18),(49.535,0)])
+        layer("switchboard", title-.38, [(title-.38,0),(title-.13,1.18),
+              (title+.82,1.23),(title+3.96,1.),(title+4.74,0)], offset=53.59)
+        layer("rain",0,[(0,0),(.3,.46),(2.37,.32),(5.4,.14),(6.3,.44),
+              (9.2,.16),(10.65,.03),(12,.34),(14,.19),(27,.07),(30.5,.38),(33.71,0)])
+        layer("platform",0,[(0,0),(.35,.29),(2.34,.55),(3.8,.17),(6.2,.12),(9.17,0)])
+        take("foe55", .39, 2.08, .17, -.49)
+        take("clasp", 2.41, 3.46, .21, .14)
+        take("attack55", 3.85, 4.2, .22, -.22)
+        take("foe55", 4.05, 5.78, .32, .15)
+        take("exhale", 5.53, 7.74, .24, -.07, .18)
+        take("foe55", 7.43, 9.25, .35, -.21, .75)
+        take("foe56", 8.97, 10.86, .45, .25)
+        take("attack56", 10.71, 11.42, .66)
+        take("impact", 11.023, 12.53, .52)
+        take("reload", 12.98, 13.64, .59, .13)
+        take("foe49", 18.29, 19.74, .46, -.18)
+        take("attack49", 19.27, 19.92, .38)
+        take("foe53", 22.57, 23.85, .46, .19, .22)
+        take("foe48", 25.24, 26.89, .4, -.18)
+        take("foe52", 26.7, 28.12, .46, .17)
+        take("foe54", 27.87, 29.12, .57, -.1)
+        take("foe51", 28.9, 30.14, .34, .2)
+        take("attack51", 29.84, 30.34, .55)
+        # Hush. The last breath and the whisper travel in opposite directions.
+        take("exhale", 30.29, 32.3, .21, -.52, .34)
+        layer("foe32",30.36,[(30.36,0),(30.82,.25),(32.86,.66),(33.54,.81),(33.72,0)],pan=.46)
+        take("attack50", 33.753, 34.58, .62)
+        take("impact", 33.77, 34.63, .43)
+        take("foe57", 36.31, 37.67, .46, -.22)
+        take("foe25", 38.62, 40.4, .4, .19, .74)
+        take("foe38", 41.68, 42.68, .44, -.08, .23)
+        take("foe45", 43.82, 44.69, .51, .16)
+        take("land", 45.42, 45.84, .54, -.2)
+        take("dash", 46.13, 46.89, .33, .11)
+        take("foe44", 48.04, 48.83, .42, -.12)
+        take("foe42", 48.69, 49.51, .46, .11)
+        # Let the last ring die in an empty station. No narration under the title.
+        take("foe55", 49.64, 52.67, .51, -.14)
+        take("carrier", 50.37, 52.81, .098, .33)
+        take("click", 57.65, 57.95, .42, .27)
+        take("attack55", 58.22, 58.56, .67)
+        take("foe47", 58.31, 59.36, .82, -.18, .32)
+        take("impact", 58.38, 59.46, .82, .04)
+        take("foe55", 58.4, 59.32, .53, .2, 1.44)
+
+    sounds = {}
+    def place(start, stem, gain, rate, pan):
+        i = round(start * HZ)
+        if i >= active:
+            return
+        if stem not in sounds:
+            if stem not in EFFECTS and stem not in FALLBACK:
+                raise ValueError(f"Unknown cue {stem!r}")
+            try:
+                sounds[stem] = read(stem).ravel()
+            except (OSError, ValueError, EOFError, wave.Error):
+                if stem not in FALLBACK:
+                    raise
+                sounds[stem] = read(FALLBACK[stem]).ravel()
+        clip = sounds[stem]
+        # Match Kira's playback rate and equal-power pan, centered at unity.
+        limit = min(active, round(title * HZ)) if start < title else active
+        positions = np.arange(0, len(clip) - 1, rate)[:limit - i]
+        mono = np.interp(positions, np.arange(len(clip)), clip)
+        if start < title and i + len(mono) > round(end * HZ):
+            mono *= np.interp(seconds[i:i + len(mono)], [end, title], [1, 0])
+        stereo = gain * np.sqrt([1 - pan, 1 + pan])
+        if not args.gameplay:
+            mono *= np.interp(seconds[i:i+len(mono)], [49.43,49.515], [1,0])
+        mix[i:i + len(mono)] += mono[:, None] * stereo
+
+    # Let the first report lead each volley.
+    trim = {
+        "shotgun": 0.71, "pistol": 0.48, "growl": 0.67, "pickup": 0.60, "reload": 0.73,
+        "launch": 0.77, "land": 0.68, "armor": 0.72, "warning": 0.55,
+        "carbine": 0.57, "smg": 0.50, "rifle": 0.70, "magnum": 0.68,
+        "stalk": 0.85, "howling": 0.87,
+    }
+    placed = 0
+    for row in cues:
+        start = float(row["seconds"])
+        if not args.gameplay and not 13.8 <= start < 49.5:
+            continue
+        name = row["stem"]
+        level = trim.get(name, .44 if name.startswith("foe") else .83)
+        if 44.8 < start < 45.0 or (name == "shotgun" and start < 14):
+            level = 1.10
+        if args.gameplay:
+            level = 1.0
+        placed += 1
+        place(start, name, float(row["gain"]) * level, float(row["rate"]), float(row["pan"]))
+
+    fade = max(1, min(HZ//5, active if args.gameplay else active - round(title * HZ)))
+    mix[active - fade:active] *= np.linspace(1, 0, fade)[:, None]
+    args.output.parent.mkdir(exist_ok=True, parents=True)
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(HZ), "-ac", "2",
+        "-i", "pipe:0", "-af", "volume=1.08,alimiter=limit=0.83:attack=5:release=75:level=0:latency=1",
+        "-c:a", "pcm_s16le", "-f", "wav", str(args.output),
+    ], input=mix.astype("<f4", copy=False).tobytes(), check=True)
+    print(f"Mixed {placed} game cues, Foley, rain and score to {args.output} ({frames / HZ:.3f}s)")
+
+
+if __name__ == "__main__":
+    main()

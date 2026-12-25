@@ -1,0 +1,60 @@
+TSUKISHIRO • 548761 triangles • 264 luminaires
+District 0 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 1 kills, pistol true, z=-1.1613911
+Presented 120 frames at 2560×1440 in 2.05s
+KASUMI DOCKS • 274098 triangles • 163 luminaires
+District 1 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 1 kills, pistol true, z=-1.1749103
+Presented 120 frames at 2560×1440 in 2.06s
+HIGAN SHRINE • 516233 triangles • 256 luminaires
+District 2 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 1 kills, pistol true, z=-1.1829336
+Presented 120 frames at 2560×1440 in 2.05s
+SHIROGANE • 379308 triangles • 179 luminaires
+District 3 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 1 kills, pistol true, z=-1.169441
+Presented 120 frames at 2560×1440 in 2.05s
+KUROGANE WORKS • 380235 triangles • 331 luminaires
+District 4 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 1 kills, pistol true, z=-1.2619157
+Presented 120 frames at 2560×1440 in 2.07s
+HOSHIMI • 311902 triangles • 291 luminaires
+District 5 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 1 kills, pistol true, z=-1.1374625
+Presented 120 frames at 2560×1440 in 2.06s
+TSUKISHIRO • 548761 triangles • 264 luminaires
+District 0 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 19 kills, pistol true, z=-1.2900034
+Presented 120 frames at 2560×1440 in 2.08s
+KASUMI DOCKS • 274098 triangles • 163 luminaires
+District 1 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 19 kills, pistol true, z=-1.2027812
+Presented 120 frames at 2560×1440 in 2.05s
+HIGAN SHRINE • 516233 triangles • 256 luminaires
+District 2 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 19 kills, pistol true, z=-1.2900034
+Presented 120 frames at 2560×1440 in 2.07s
+SHIROGANE • 379308 triangles • 179 luminaires
+District 3 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 19 kills, pistol true, z=-1.2027812
+Presented 120 frames at 2560×1440 in 2.06s
+KUROGANE WORKS • 380235 triangles • 331 luminaires
+District 4 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 19 kills, pistol true, z=-1.2900034
+Presented 120 frames at 2560×1440 in 2.07s
+HOSHIMI • 311902 triangles • 291 luminaires
+District 5 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 19 kills, pistol true, z=-1.2027812
+Presented 120 frames at 2560×1440 in 2.05s

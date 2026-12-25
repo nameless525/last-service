@@ -1,0 +1,97 @@
+"""Build and test the Finder drag-install image on macOS with Xcode tools.
+
+Run tools/bundle first. Packaging dependencies are only needed on the build Mac.
+    python3 -m venv target/macpack/env
+    target/macpack/env/bin/python -m pip install -r packaging/macos/requirements.txt
+    target/macpack/env/bin/python packaging/macos/installer.py --smoke
+Use --verify-only --smoke to retest the existing disk image without rebuilding.
+"""
+import argparse
+import os
+from pathlib import Path
+from subprocess import check_call
+from tempfile import TemporaryDirectory
+
+import dmgbuild
+from ds_store import DSStore
+
+
+ROOT = Path(__file__).resolve().parents[2]
+WORK = ROOT / "target/macpack"
+APP = ROOT / "Last Service.app"
+IMAGE = ROOT / "dist/Last-Service-macOS-Apple-Silicon.dmg"
+ICONS = {APP.name: (197, 305), "Applications": (563, 305)}
+
+
+def check_bundle(app):
+    check_call(["codesign", "--verify", "--strict", "--deep", "--verbose=2", app])
+    check_call(["lipo", app / "Contents/MacOS/LastService", "-verify_arch", "arm64"])
+
+
+def build(destination):
+    check_bundle(APP)
+    check_call(["swift", "-module-cache-path", WORK / "modules",
+                "packaging/macos/background.swift"], cwd=ROOT)
+    dmgbuild.build_dmg(str(destination), "Last Service", settings={
+        "format": "UDZO",
+        "files": [str(APP)],
+        "symlinks": {"Applications": "/Applications"},
+        "icon": str(APP / "Contents/Resources/Station.icns"),
+        "background": str(WORK / "background.png"),
+        "window_rect": ((140, 120), (760, 460)),
+        "icon_locations": ICONS,
+        "icon_size": 100,
+        "text_size": 13,
+    })
+
+
+def test_install(image, folder, smoke):
+    check_call(["hdiutil", "verify", image])
+    mount = folder / "mounted"
+    installed = folder / "Applications" / APP.name
+    installed.parent.mkdir()
+    check_call(["diskutil", "image", "attach", "--readOnly", "--nobrowse",
+                "--mountPoint", mount, image])
+    try:
+        if os.readlink(mount / "Applications") != "/Applications":
+            raise RuntimeError("Unexpected Applications link")
+        with DSStore.open(str(mount / ".DS_Store"), "r") as layout:
+            if not layout["."]["icvp"]["backgroundImageAlias"] or not (mount / ".background.tiff").is_file():
+                raise RuntimeError("Missing Finder background")
+            for name, position in ICONS.items():
+                if layout[name]["Iloc"] != position:
+                    raise RuntimeError(f"Incorrect icon layout for {name}")
+        check_call(["ditto", mount / APP.name, installed])
+    finally:
+        check_call(["diskutil", "eject", mount])
+    check_bundle(installed)
+    if smoke:
+        # LaunchServices doesn't propagate app exit codes. Require the success marker
+        # that the game emits only after every scripted control assertion passes.
+        log = folder / "smoke.log"
+        log.touch()
+        check_call(["open", "-n", "-W", "--stderr", log, installed,
+                    "--args", "--smoke", "--controls", "--silent"], timeout=45)
+        messages = log.read_text()
+        print(messages, end="")
+        (WORK / "smoke.log").write_text(messages)
+        if not all(tag in messages for tag in ("Control check: Play", "Presented 120 frames at ")):
+            raise RuntimeError("Installed app failed its controls or rendering check")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify-only", action="store_true")
+    parser.add_argument("--smoke", action="store_true", help="Launch a temporary installed copy")
+    args = parser.parse_args()
+    WORK.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=WORK) as temp:
+        folder = Path(temp)
+        image = IMAGE if args.verify_only else folder / IMAGE.name
+        if not args.verify_only:
+            build(image)
+        test_install(image, folder, args.smoke)
+        if not args.verify_only:
+            IMAGE.parent.mkdir(exist_ok=True)
+            image.replace(IMAGE)
+    print(f"Verified {IMAGE}")

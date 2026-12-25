@@ -1,0 +1,6 @@
+#!/bin/zsh
+set -eu
+cd "${0:A:h:h}"
+tools/mix captures/events.tsv captures/master.wav --title 53 --opening 0
+ffmpeg -y -v error -i captures/raw.mp4 -i captures/master.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -movflags +faststart -metadata title="Last Service — Gameplay Trailer" "Last Service - Gameplay Trailer.mp4"
+ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames,duration,r_frame_rate,channels -of default=noprint_wrappers=1 "Last Service - Gameplay Trailer.mp4"

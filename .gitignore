@@ -1,0 +1,15 @@
+.DS_Store
+/target/
+/dist/
+/artwork/
+/shot.bmp
+/Last Service.app/
+/Last Service*.zip
+/Last Service*.mp4
+/Last Service*.blend*
+/Last Service*SHA256SUMS.txt
+/captures/*.mp4
+/captures/*.wav
+/captures/proof/
+__pycache__/
+*.pyc
