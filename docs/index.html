@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b0e">
+<meta name="description" content="Watch the one-minute gameplay trailer for Last Service, a single-player survival horror game built with Sapphire.">
+<meta property="og:title" content="Last Service  ·  終電">
+<meta property="og:description" content="23:59. The evacuation order goes out. Everyone who hears it turns.">
+<meta property="og:image" content="https://nameless525.github.io/last-service/poster.jpg">
+<title>Last Service · 終電 — Gameplay trailer</title>
+<style>
+:root{color-scheme:dark;--paper:#edeae5;--red:#ff4652}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 65% -45%,#1c3037,#0b1014 46%,#050709 80%);color:var(--paper);font:16px/1.5 system-ui,sans-serif;min-height:100vh;min-height:100svh;display:grid;align-items:center}
+main{width:min(1150px,92vw,166vh);margin:auto;padding:4vh 0}
+header,footer,nav,h1,.info{display:flex;align-items:center;justify-content:space-between;gap:1.3rem}
+h1{margin:0;font:normal clamp(23px,3vw,37px)/1.2 'Baskerville','Times New Roman',serif;letter-spacing:.11em}
+h1 span{font:bold .55em system-ui;color:var(--red);letter-spacing:.25em}
+time,small,b{font:600 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.13em}
+time{color:var(--red)}
+small{color:#b7c0c3}
+section{position:relative;margin:1.6rem 0 1.25rem;background:#010203;box-shadow:0 6px 48px #0008;isolation:isolate}
+video{display:block;width:100%;aspect-ratio:1280/536;object-fit:contain;background:black}
+button{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;border:0;background:linear-gradient(90deg,#02060855,#0206080d),linear-gradient(0deg,#0006,transparent 50%);color:white;cursor:pointer}
+button[hidden]{display:none}
+svg{width:clamp(50px,7vw,82px);height:auto;transition:transform .2s;filter:drop-shadow(0 2px 12px #0008)}
+button:hover svg{transform:scale(1.06)}
+a{color:var(--paper);text-decoration-color:#596168;text-underline-offset:5px}
+a:hover{color:#ff7077}
+a:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+p{margin:0;color:#aab5ba;font-size:14px}
+nav{gap:1.25rem;flex-wrap:wrap;font-size:14px}
+nav a:first-child{font-weight:650}
+@media(max-width:800px){main{width:94vw}h1{gap:10px}footer{align-items:flex-start;flex-direction:column;gap:18px}.info small{display:none}time{font-size:11px}section{margin:22px 0 16px}nav{gap:15px}}
+@media(max-width:480px){button b{font-size:10px}nav{font-size:13px}p{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>LAST SERVICE <span lang="ja">終電</span></h1>
+<div class="info"><small>GAMEPLAY TRAILER</small><time datetime="PT1M">01:00</time></div>
+</header>
+<section aria-label="Gameplay trailer">
+<video controls playsinline preload="metadata" poster="poster.jpg" aria-label="Last Service gameplay trailer. Music and sound effects, no dialogue.">
+<source src="trailer.mp4" type="video/mp4">
+<a href="trailer.mp4">Download trailer</a>
+</video>
+<button hidden type="button" aria-label="Play the gameplay trailer">
+<svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="44" fill="#100f11" fill-opacity=".75" stroke="#f5eee2" stroke-width="1.5"/><path d="M37 29l26 17-26 17z" fill="#f5eee2"/></svg>
+<b>PLAY TRAILER</b>
+</button>
+</section>
+<footer>
+<p>Contains sudden scares, blood and flashing lights.</p>
+<nav><a href="https://github.com/nameless525/last-service#install">Get the game</a><a href="trailer.mp4" download="Last-Service-Trailer.mp4">Save MP4</a><a href="https://github.com/nameless525/last-service">GitHub</a></nav>
+</footer>
+</main>
+<script>
+const film = document.querySelector("video");
+const start = document.querySelector("button");
+film.controls = false;
+start.hidden = false;
+function controls() { start.hidden = true; film.controls = true; }
+start.addEventListener("click", () => {
+  controls();
+  film.play().catch(controls);
+  film.focus();
+});
+film.addEventListener("play", controls);
+film.addEventListener("ended", () => { film.controls = false; start.hidden = false; });
+</script>
+</body>
+</html>
