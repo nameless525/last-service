@@ -13,10 +13,10 @@ Everyone who heard the evacuation order turned. Then the track signal blinked tw
 
 ## Install
 
-| Platform | Download | Start playing |
-| :--- | :--- | :--- |
-| Windows · x64 | [**Download Setup**](https://github.com/nameless525/last-service/releases/latest/download/Last-Service-Windows-x64.exe) | Open the installer, select **Install**, then choose **Play Last Service**. |
-| macOS · Apple silicon | [**Download DMG**](https://github.com/nameless525/last-service/releases/latest/download/Last-Service-macOS-Apple-Silicon.dmg) | Open the disk image, drag **Last Service** to **Applications**, eject the image, then launch from Applications. |
+| Download | Start playing |
+| :--- | :--- |
+| [**Windows x64**<br>Setup · EXE](https://github.com/nameless525/last-service/releases/latest/download/Last-Service-Windows-x64.exe) | Run Setup, select **Install**, then **Play Last Service**. |
+| [**macOS**<br>Apple silicon · DMG](https://github.com/nameless525/last-service/releases/latest/download/Last-Service-macOS-Apple-Silicon.dmg) | Drag **Last Service** from the disk image to **Applications**. Eject the image and launch from Applications. |
 
 Both builds play offline with a mouse and keyboard. Windows Setup is unsigned. The Mac app is ad hoc signed and hasn’t been notarized by Apple. Your system may warn or block the first launch. [Release notes and SHA-256 checksums](https://github.com/nameless525/last-service/releases/latest)
 

@@ -289,6 +289,8 @@ target/release/last-service --capture --supersample --width 2304 --height 964 --
 tools/finish-trailer
 ```
 
+On macOS, run [`tools/share-trailer`](tools/share-trailer) after finishing the film to export both Discord cuts into `dist/`. The script uses two-pass H.264, checks the 20 MB and 10 MB size targets, and decodes both files to check for stream errors. You can also start from the [original trailer](https://github.com/nameless525/last-service/releases/download/v7.0.0/Last-Service-Trailer-Master.mp4) saved as `Last Service - Gameplay Trailer.mp4` in the project root.
+
 The capture renders the world at twice the output dimensions and records game events in `captures/events.tsv`. The finishing script mixes the action cues with rain, breathing, metalwork and the original trailer score. See the [shot selection](captures/print.jpg). For a single frame use `--still` with a time in seconds. Use `--proof` to render a series of frames at a fixed interval.
 
 ```sh

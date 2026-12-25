@@ -1,6 +1,17 @@
 # Last Service 7.0 · Playtest notes
 
-## What I checked
+## Release verification
+
+| Installer | Verified on | Evidence |
+| --- | --- | --- |
+| Apple silicon DMG | Apple M5 · Metal | [12 installed launches](captures/desktop.txt) · Escape and Horde in every district |
+| Windows x64 Setup | GitHub-hosted Windows Server 2025 · DirectX 12 software rendering | [Installer run](https://github.com/nameless525/last-service/actions/runs/51736018075) · [Six district captures](captures/windows.jpg) · [Escape and Horde controls](captures/windows.txt) |
+
+Windows Setup ran twice in silent mode on a clean account. The second pass repaired a deliberately changed file. All 112 payload hashes, desktop and Start shortcuts, and the uninstall registration matched. The installed copy ran outside the checkout. Each district produced a distinct 960 × 540 image. Two windowed runs presented 120 frames each with movement, combat, jumping, dashing, map input and camera switching. Uninstall removed the application and shortcuts and preserved the save marker. The [Windows packaging revision](https://github.com/nameless525/last-service/commit/08a3535) corrects the temporary NSIS output filename after the original Mac release. The game source is identical.
+
+Both platforms decoded 105 audio files during startup with playback muted. The checks do not measure physical speaker output, end-user download warnings, interactive wizard clicks or gaming GPU performance on Windows. Apple notarization and Windows publisher signing are not included.
+
+## Gameplay checks
 
 The desktop checks exercise installed copies with scripted mouse and keyboard controls. Separate 60 Hz simulations cover the full routes, using a controller that can read positions, hazards and attack progress. It has faster reactions and more information than a new player.
 

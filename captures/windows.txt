@@ -1,0 +1,20 @@
+ESCAPE
+Decoded 105 audio files
+Renderer Dx12 / Microsoft Basic Render Driver (Cpu)
+Assets <installed copy>/assets/
+TSUKISHIRO • 548761 triangles • 264 luminaires
+District 0 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 1 kills, pistol true, z=-0.87080204
+Presented 120 frames at 640×360 in 80.40s
+
+HORDE
+Decoded 105 audio files
+Renderer Dx12 / Microsoft Basic Render Driver (Cpu)
+Assets <installed copy>/assets/
+HOSHIMI • 311902 triangles • 291 luminaires
+District 5 / jump, dash, map [true, true, true]
+Camera toggle and return [true, true]
+Control check: Play, 19 kills, pistol true, z=-0.9111146
+Presented 120 frames at 640×360 in 59.48s
+
