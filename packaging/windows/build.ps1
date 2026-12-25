@@ -41,7 +41,7 @@ try {
     & $nsis /V3 /WX "/DVERSION=$version" "/DSIZE_KB=$kb" "/DWORK=$work" "$PSScriptRoot\setup.nsi"
     if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE." }
     [void][IO.Directory]::CreateDirectory("$repo\dist")
-    Copy-Item -LiteralPath "$work\setup.exe" -Destination $setup -Force
+    Copy-Item -LiteralPath "$work\Last-Service-Windows-x64.exe" -Destination $setup -Force
     Get-FileHash -LiteralPath $setup -Algorithm SHA256 | Format-List
 } finally {
     if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }

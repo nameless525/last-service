@@ -8,7 +8,7 @@ SetCompressor /SOLID lzma
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\dev.sapphire.lastservice"
 !define GAME "$LOCALAPPDATA\Programs\Last Service"
 Name "Last Service"
-OutFile "${WORK}\setup.exe"
+OutFile "${WORK}\Last-Service-Windows-x64.exe"
 InstallDir "${GAME}"
 BrandingText "Last Service  ${VERSION}   /   Windows x64"
 VIProductVersion "${VERSION}.0"
