@@ -2,7 +2,7 @@
 
 At 23:59, everyone who heard the evacuation order turned. Rail rescue officer Rin Akiyama sees two flashes on the track signal, a pause, then one more. It’s the knock her sister Nao used when she forgot her key.
 
-[Play on Mac](Last%20Service.app) · [Watch the trailer](Last%20Service%20-%20Gameplay%20Trailer.mp4) · [Controls](captures/guide.png) · [Infected](captures/bestiary.png) · [Arsenal](captures/arsenal.png) · [Elites](captures/elites.png) · [Bosses](captures/bosses.png) · [Visitors](captures/visitors.png) · [District hunters](captures/new-hunters.jpg) · [Rescues](captures/rescue.png) · [Portraits](captures/infected.jpg) · [Case Files](captures/casebook.png) · [All six layouts](captures/layouts.jpg) · [Playtest notes](PLAYTEST.md)
+[Install on Mac or Windows](README.md#install) · [Watch the trailer](https://nameless525.github.io/last-service/) · [Controls](captures/guide.png) · [Infected](captures/bestiary.png) · [Arsenal](captures/arsenal.png) · [Elites](captures/elites.png) · [Bosses](captures/bosses.png) · [Visitors](captures/visitors.png) · [District hunters](captures/new-hunters.jpg) · [Rescues](captures/rescue.png) · [Portraits](captures/infected.jpg) · [Case Files](captures/casebook.png) · [All six layouts](captures/layouts.jpg) · [Playtest notes](PLAYTEST.md)
 
 ![The six opening plazas, from Tsukishiro Station to Hoshimi](captures/districts.jpg)
 
@@ -10,7 +10,7 @@ At 23:59, everyone who heard the evacuation order turned. Rail rescue officer Ri
 
 ## Catch the last train
 
-Double-click **Last Service.app** in Finder. This self-contained Apple Silicon build runs offline. It has a local ad hoc signature and has not been notarized by Apple. For full screen, run `open "Last Service.app" --args --fullscreen` from the game directory. The app, Blender catalog and trailer are distributed separately from the source archive.
+[Install the game](README.md#install) and launch **Last Service** from the Windows Start menu or the Mac Applications folder. Both builds play offline. The game supports the **--fullscreen** launch option. The installers, Blender catalog and trailer are on the [release page](https://github.com/nameless525/last-service/releases/latest).
 
 **Play starts in [first person](captures/first-person.png).** Press **C** during play to switch to the [shoulder camera](captures/third-person.png). Press it again to return. The choice lasts for the session. To start in third person, launch with the **--third-person** flag.
 
@@ -73,7 +73,7 @@ The [street plans](captures/layouts.jpg) use six different generators. Each dist
 
 **Horde Run** starts at an extra 0.6 threat with 21 infected, a full discharge meter, a knockback dodge and a shell refund on headshot kills. For an opening, let the first ranks close, press **X** and take a cyan launch pad out of the plaza.
 
-Each mode keeps a local best in `~/Library/Application Support/Sapphire/Last Service/`. Ending a run from pause records the score. There is no mid-run save.
+Each mode keeps a local best in `~/Library/Application Support/Sapphire/Last Service/` on macOS or `%APPDATA%\Sapphire\Last Service` on Windows. Ending a run from pause records the score. There is no mid-run save.
 
 ## Controls
 
@@ -205,17 +205,21 @@ Each award grants 1,500 points and a bonus for the rest of the run, once per nig
 
 ## Build
 
-This workspace includes the engine crates from a sparse checkout of [Sapphire](https://github.com/nameless525/sapphire/tree/0d3897b427c601406e8dc3f9cb594137131d6c76) under `sapphire/`. The game uses local path dependencies. The upstream engine tree is unchanged. Its [MIT license](sapphire/LICENSE) is also in the app bundle.
+This project uses a pinned Git submodule for [Sapphire](https://github.com/nameless525/sapphire/tree/0d3897b427c601406e8dc3f9cb594137131d6c76) under `sapphire/`. The game uses local path dependencies. The upstream engine tree is unchanged. Its [MIT license](https://github.com/nameless525/sapphire/blob/0d3897b427c601406e8dc3f9cb594137131d6c76/LICENSE) is also in the app bundle.
 
-For a source copy missing the checkout, restore the pinned engine with these commands.
+Clone the game with Git. The sparse checkout below fetches just the engine crates and top-level files. If you downloaded the GitHub source archive, open the extracted folder and start with the third command.
 
 ```sh
+git clone https://github.com/nameless525/last-service.git
+cd last-service
 git clone --filter=blob:none --no-checkout https://github.com/nameless525/sapphire.git sapphire
 git -C sapphire sparse-checkout set --cone crates
 git -C sapphire checkout --detach 0d3897b427c601406e8dc3f9cb594137131d6c76
 ```
 
-The tested build uses macOS, Apple Silicon, Metal, Xcode command line tools, CMake and Rust 1.99.0 via rustup. SDL3 builds from source. The first build needs access to Cargo dependencies. The bundled game needs none of the development tools.
+### macOS
+
+The Mac build uses macOS, Apple Silicon, Metal, Xcode command line tools, CMake and Rust 1.99.0 via rustup. SDL3 builds from source. The first build needs access to Cargo dependencies. The bundled game needs none of the development tools.
 
 ```sh
 cargo test --locked -- --include-ignored
@@ -231,6 +235,27 @@ open -n -W --stderr /tmp/last-service.log "Last Service.app" --args --smoke --co
 cat /tmp/last-service.log
 ```
 
+To package the signed app and test a fresh installation in a temporary Applications folder, run the following from the project folder.
+
+```sh
+python3 -m venv target/macpack/env
+target/macpack/env/bin/python -m pip install -r packaging/macos/requirements.txt
+target/macpack/env/bin/python packaging/macos/installer.py --all-districts
+```
+
+### Windows x64
+
+Install Rust via rustup with the MSVC host, Visual Studio C++ build tools, Windows SDK, CMake and NSIS 3. Use PowerShell at the project root. Build SDL and the Rust executable against the same static runtime.
+
+```powershell
+$env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
+$env:_CL_ = '/MT'
+cargo build --locked --release
+./packaging/windows/build.ps1
+```
+
+The installer is in `dist`. The [Windows workflow](.github/workflows/windows.yml) shows how to test setup, repair, gameplay and removal in a clean Windows account. The test owns its temporary installation and removes it afterwards.
+
 ## Rendering and sound
 
 - [Desktop host](src/host.rs) uses Sapphire's platform events, fixed-step driver and RHI. [Combat](src/game.rs) uses the engine's seeded random streams and math at 60 ticks per second.
@@ -244,7 +269,7 @@ cat /tmp/last-service.log
 
 ## Inspect the models in Blender
 
-The separate [Blender catalog](Last%20Service%20-%20Cast.blend) has 59 posed mesh objects, including Rin. The **Hotel guests** collection holds the ten new arrivals. Select a mesh and use Frame Selected to see the face up close. The sheet normalizes heights for comparison. Each object has its original dimensions in metres and its Case Files number under Custom Properties. Sheet numbers are export identifiers. The running game animates the models in Rust. The catalog contains static poses.
+The separate [Blender catalog](https://github.com/nameless525/last-service/releases/download/v7.0.0/Last-Service-Cast.blend) has 59 posed mesh objects, including Rin. The **Hotel guests** collection holds the ten new arrivals. Select a mesh and use Frame Selected to see the face up close. The sheet normalizes heights for comparison. Each object has its original dimensions in metres and its Case Files number under Custom Properties. Sheet numbers are export identifiers. The running game animates the models in Rust. The catalog contains static poses.
 
 To rebuild the catalog, run the export test at the project root. Open a disposable, empty background Blender instance for the second command. The script refuses to overwrite an existing catalog.
 
