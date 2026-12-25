@@ -45,7 +45,7 @@ def build(destination):
     })
 
 
-def test_install(image, folder, smoke):
+def test_install(image, folder, smoke, all_districts=False):
     check_call(["hdiutil", "verify", image])
     mount = folder / "mounted"
     installed = folder / "Applications" / APP.name
@@ -65,24 +65,35 @@ def test_install(image, folder, smoke):
     finally:
         check_call(["diskutil", "eject", mount])
     check_bundle(installed)
-    if smoke:
+    if smoke or all_districts:
         # LaunchServices doesn't propagate app exit codes. Require the success marker
         # that the game emits only after every scripted control assertion passes.
-        log = folder / "smoke.log"
-        log.touch()
-        check_call(["open", "-n", "-W", "--stderr", log, installed,
-                    "--args", "--smoke", "--controls", "--silent"], timeout=45)
-        messages = log.read_text()
-        print(messages, end="")
-        (WORK / "smoke.log").write_text(messages)
-        if not all(tag in messages for tag in ("Control check: Play", "Presented 120 frames at ")):
-            raise RuntimeError("Installed app failed its controls or rendering check")
+        with (WORK / "smoke.log").open("w") as report:
+            for i in range(12 if all_districts else 1):
+                log = folder / f"run-{i}.log"
+                log.touch()
+                flags = ["--smoke", "--controls", "--silent", "--district", str(i % 6)]
+                if i >= 6:
+                    flags.append("--horde")
+                check_call(["open", "-n", "-W", "--stderr", log, installed,
+                            "--args", *flags], timeout=45)
+                messages = log.read_text()
+                print(messages, end="")
+                report.write(messages.replace(str(folder), "<test directory>"))
+                tags = ("Decoded 105 audio files", str(installed), "Renderer Metal",
+                        f"District {i % 6} / jump, dash, map [true, true, true]",
+                        "Camera toggle and return [true, true]",
+                        "Control check: Play", "Presented 120 frames at ")
+                if not all(tag in messages for tag in tags):
+                    raise RuntimeError(f"Installed app did not pass {flags}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-only", action="store_true")
     parser.add_argument("--smoke", action="store_true", help="Launch a temporary installed copy")
+    parser.add_argument("--all-districts", action="store_true",
+                        help="Test the installed game across six districts in Escape and Horde")
     args = parser.parse_args()
     WORK.mkdir(exist_ok=True, parents=True)
     with TemporaryDirectory(dir=WORK) as temp:
@@ -90,7 +101,7 @@ if __name__ == "__main__":
         image = IMAGE if args.verify_only else folder / IMAGE.name
         if not args.verify_only:
             build(image)
-        test_install(image, folder, args.smoke)
+        test_install(image, folder, args.smoke, args.all_districts)
         if not args.verify_only:
             IMAGE.parent.mkdir(exist_ok=True)
             image.replace(IMAGE)

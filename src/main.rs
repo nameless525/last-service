@@ -120,11 +120,11 @@ fn main() {
             previous(info);
         }));
     }
-    if has("--smoke") {
-        if let Err(error) = audio::verify_assets() {
-            report!("Audio validation failed: {error:#}");
-            std::process::exit(1);
-        }
+    if has("--smoke")
+        && let Err(error) = audio::verify_assets()
+    {
+        report!("Audio validation failed: {error:#}");
+        std::process::exit(1);
     }
     if has("--capture") {
         export::run()

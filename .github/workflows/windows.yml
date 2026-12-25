@@ -47,7 +47,12 @@ jobs:
           cache-on-failure: true
           env-vars: CARGO CC CFLAGS CXX CMAKE RUST ImageOS
       - name: Build the game
-        run: cargo build --release --locked
+        # CMake defaults to /MD even for static SDL. MSVC appends _CL_ last.
+        env:
+          _CL_: /MT
+        run: |
+          cargo clean --release --package sdl3-sys
+          cargo build --release --locked
       - name: Install packaging tools
         run: |
           if (!(Get-Command makensis.exe -ErrorAction SilentlyContinue) -and !(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
